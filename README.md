@@ -1,99 +1,91 @@
-# 🎬 MotionViewer — Extrator de Curvas de Movimento (Easing)
+# MotionViewer
 
-Ferramenta em Python para rastreamento visual de objetos em vídeos de referência e extração automática de curvas de movimento normalizadas (`0.0` a `1.0`). Projetada para alimentar engines de geração/edição de vídeo por IA, motion design e interpolação de keyframes.
+MotionViewer is a computer vision utility designed to extract high-precision motion and easing curves from video references. Leveraging OpenCV's Channel and Spatial Reliability Tracker (CSRT), the tool tracks target object centroids frame-by-frame and exports mathematically normalized spatial and temporal telemetry ($0.0$ to $1.0$). The resulting datasets are formatted for direct integration into programmatic animation pipelines, motion graphics engines (GSAP, Remotion), and AI video synthesis workflows.
 
----
+## System Architecture & Pipeline
 
-## ✨ Funcionalidades
-
-- **Seleção Nativa de Arquivos:** Abre o explorador de arquivos do sistema para carregar vídeos nos formatos `.mp4`, `.mov`, `.avi`, `.mkv` e `.webm`.
-- **Rastreamento de Alta Precisão:** Utiliza o algoritmo **CSRT** (*Channel and Spatial Reliability Tracker*) do OpenCV para acompanhar o centroide `(x, y)` do objeto quadro a quadro.
-- **Normalização Universal (`0.0` → `1.0`):** Converte coordenadas absolutas em pixels e timestamps para uma escala normalizada independente de resolução ou FPS.
-- **Exportação Pronta para Engines e IA:**
-  - `curva_movimento.png`: Gráfico visual comparando a evolução temporal dos eixos `X` e `Y`.
-  - `motion_curve.json`: Estrutura de dados leve e limpa para aproximação matemática (`cubic-bezier`) ou injeção direta em pipelines de animação (Remotion, GSAP, FFmpeg, MoviePy).
-
----
-
-## 🛠️ Pré-requisitos
-
-- **Python 3.10+** (Testado no Python 3.12)
-- Sistema operacional com suporte a interface gráfica (Windows/macOS/Linux com X11/Wayland) para seleção de ROI e visualização de gráficos.
-
----
-
-## 🚀 Instalação
-
-1. **Clone ou acesse a pasta do projeto:**
-   ```bash
-   cd MotionViewer
-   ```
-
-2. **Crie e ative um ambiente virtual (`.venv`):**
-   * **Windows (PowerShell):**
-     ```powershell
-     py -3.12 -m venv .venv
-     .\.venv\Scripts\Activate.ps1
-     ```
-   * **Linux / macOS:**
-     ```bash
-     python3 -m venv .venv
-     source .venv/bin/activate
-     ```
-
-3. **Instale as dependências:**
-   ```bash
-   pip install opencv-contrib-python matplotlib numpy
-   ```
-   > **Nota:** Certifique-se de não ter o pacote `opencv-python` padrão instalado no mesmo ambiente para evitar conflitos de módulos com o `opencv-contrib-python`.
-
----
-
-## 💻 Como Usar
-
-1. Execute o script principal:
-   ```bash
-   python motion_viewer.py
-   ```
-2. **Escolha o vídeo:** Na janela que abrir, selecione o arquivo de referência desejado.
-3. **Selecione o alvo (ROI):** No primeiro quadro exibido, clique e arraste o mouse formando um retângulo ao redor do elemento que deseja rastrear e pressione **`ENTER`** ou **`ESPAÇO`** (pressione `C` para cancelar).
-4. **Aguarde o processamento:** Ao finalizar, o gráfico será exibido na tela e os arquivos de saída serão salvos automaticamente no diretório raiz do projeto.
-
----
-
-## 📦 Formato de Saída (`motion_curve.json`)
-
-Os dados exportados seguem o padrão normalizado de tempo (`t`) e deslocamento (`x`, `y`):
-
-```json
-[
-  {
-    "t": 0.0,
-    "x": 0.0,
-    "y": 0.0
-  },
-  {
-    "t": 0.027,
-    "x": 0.0412,
-    "y": 0.0185
-  },
-  {
-    "t": 1.0,
-    "x": 1.0,
-    "y": 1.0
-  }
-]
+```
++-------------------------+
+| Video Input (GUI Picker)|
++------------+------------+
+             |
+             v
++-------------------------+
+| Frame Capture & ROI     |
+| (cv2.selectROI)         |
++------------+------------+
+             |
+             v
++-------------------------+
+| CSRT Tracking Loop      |
+| Centroid Computation    |
++------------+------------+
+             |
+             v
++-------------------------+
+| Min-Max Normalization   |
+| [t, x, y] -> [0.0, 1.0] |
++------------+------------+
+             |
+     +-------+-------+
+     |               |
+     v               v
++---------+     +---------+
+|  JSON   |     | Visual  |
+| Dataset |     | Plot    |
++---------+     +---------+
 ```
 
----
+1. **Ingestion & ROI Initialization**: A native Tkinter file dialog handles video stream ingestion across common containers (`.mp4`, `.mov`, `.avi`, `.mkv`, `.webm`). The operator defines an initial Region of Interest (ROI) via a discrete OpenCV window.
+2. **Visual Tracking (CSRT)**: The tracking kernel initializes a Channel and Spatial Reliability Tracking model, maintaining lock on the target centroid through scale variations, deformation, and background interference.
+3. **Coordinate Normalization**: Raw pixel space $(x, y)$ and discrete frame timestamps are mapped to unit intervals $[0.0, 1.0]$. This makes the motion profile agnostic to source resolution and frame rate.
+4. **Dual Serialization**:
+   - `motion_curve.json`: Lightweight payload containing discrete normalized keyframes for Bézier approximation or runtime interpolation.
+   - `curva_movimento.png`: Dual-axis temporal line chart generated via Matplotlib for trajectory validation.
 
-## 📂 Estrutura do Projeto
+## Tech Stack
 
-```text
-MotionViewer/
-├── .venv/                 # Ambiente virtual Python
-├── motion_viewer.py       # Script principal de rastreamento e exportação
-├── curva_movimento.png    # Gráfico gerado após a execução
-├── motion_curve.json      # Dados normalizados gerados após a execução
-└── README.md              # Documentação do projeto
+- **Core Runtime**: Python 3.10+
+- **Computer Vision**: OpenCV (`cv2`) — CSRT Tracker, ROI selection, frame extraction
+- **GUI**: Tkinter (`filedialog`) — Native OS file system integration
+- **Plotting & Visualization**: Matplotlib — Multi-channel motion curves
+- **Output Standards**: JSON (schema-ready keyframe trajectories), PNG
+
+## Target Integrations
+
+- **Programmatic Motion Graphics**: Inject extracted easing data into GSAP timelines, Framer Motion transitions, or Remotion React compositions.
+- **Video FX & Compositing**: Guide programmatic camera-shake or spatial transitions in MoviePy and FFmpeg filter graphs.
+- **Generative AI Workflows**: Supply realistic motion priors and displacement trajectories to diffusion-based camera and object-control pipelines.
+
+## Installation & Usage
+
+### Prerequisites
+
+- Python 3.10 or higher
+- Display server with graphical support (X11, Wayland, macOS Quartz, Windows DWM)
+
+### Setup
+
+```bash
+# Clone repository
+git clone https://github.com/your-username/MotionViewer.git
+cd MotionViewer
+
+# Create and activate virtual environment
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install opencv-contrib-python matplotlib
 ```
+
+### Execution
+
+```bash
+python motion_viewer.py
+```
+
+1. Select the reference video from the native file dialog.
+2. When the first frame loads, click and drag to draw a bounding box around the target object.
+3. Press `ENTER` or `SPACE` to initialize tracking.
+4. Output files (`motion_curve.json` and `curva_movimento.png`) will be generated in the root directory upon completion.
